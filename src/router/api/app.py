@@ -23,10 +23,11 @@ def create_app(config_path: str = "config.yaml", runtime: Runtime | None = None)
         from router.config import load_config
         from router.policy.fallback import FallbackPolicy
         from router.policy.rules import RulesPolicy
+        from router.policy.sticky import StickyPolicy
 
         config = load_config(config_path)
         store = DecisionStore(config.log.db_path)
-        runtime = Runtime(config, store, [RulesPolicy(config), FallbackPolicy(config)])
+        runtime = Runtime(config, store, [StickyPolicy(config), RulesPolicy(config), FallbackPolicy(config)])
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:

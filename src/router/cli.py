@@ -40,11 +40,12 @@ def serve(
     from router.pipeline import Runtime
     from router.policy.fallback import FallbackPolicy
     from router.policy.rules import RulesPolicy
+    from router.policy.sticky import StickyPolicy
     from router.store.sqlite import DecisionStore
 
     cfg = load_config(config)
     store = DecisionStore(cfg.log.db_path)
-    runtime = Runtime(cfg, store, [RulesPolicy(cfg), FallbackPolicy(cfg)])
+    runtime = Runtime(cfg, store, [StickyPolicy(cfg), RulesPolicy(cfg), FallbackPolicy(cfg)])
     bind_host = host or cfg.server.host
     bind_port = port or cfg.server.port
     typer.echo(f"allm-router serving on http://{bind_host}:{bind_port} (config: {config})")
