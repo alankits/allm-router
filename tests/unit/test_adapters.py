@@ -13,7 +13,6 @@ from router.adapters.openai_compat import OpenAICompatAdapter, build_request_bod
 from router.core import normalize
 from router.core.types import CanonicalRequest, Chunk
 
-
 pytestmark = pytest.mark.anyio
 
 
