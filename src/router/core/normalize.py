@@ -99,7 +99,10 @@ def from_openai(body: dict[str, Any]) -> CanonicalRequest:
         session_id=None,
         api_format="openai",
         requested_model=body.get("model", "auto"),
-        metadata={"params": {k: v for k, v in body.items() if k not in _OPENAI_CONSUMED}},
+        metadata={
+            "params": {k: v for k, v in body.items() if k not in _OPENAI_CONSUMED},
+            "stream_explicit": "stream" in body,
+        },
     )
 
 
@@ -142,7 +145,7 @@ def to_openai(req: CanonicalRequest) -> dict[str, Any]:
         out["tools"] = [_tool_to_openai(t) for t in req.tools]
     if req.stream:
         out.setdefault("stream", True)
-    else:
+    elif req.metadata.get("stream_explicit") is not None and not req.metadata.get("stream_explicit"):
         out.pop("stream", None)
         out.pop("stream_options", None)
     if req.max_tokens is not None:
@@ -223,3 +226,113 @@ def _with_name(msgs: list[dict[str, Any]], m: Message) -> list[dict[str, Any]]:
     if m.name and msgs:
         msgs[0]["name"] = m.name
     return msgs
+
+
+# ---------------------------------------------------------------------------
+# Anthropic format (/v1/messages)
+# ---------------------------------------------------------------------------
+
+
+def from_anthropic(body: dict[str, Any]) -> CanonicalRequest:
+    """Anthropic /v1/messages body -> CanonicalRequest (roles stay user/assistant)."""
+    messages: list[Message] = []
+    system = body.get("system")
+    if system:
+        if isinstance(system, dict):
+            messages.append(Message(role="system", content=[_block_from_part(system)]))
+        elif isinstance(system, str):
+            messages.append(Message(role="system", content=system))
+        else:
+            messages.append(Message(role="system", content=[_block_from_part(b) for b in system]))
+    for m in body.get("messages", []):
+        content = m.get("content")
+        if content is None:
+            blocks: str | list[Block] = []
+        elif isinstance(content, str):
+            blocks = content  # keep strings string: round-trip fidelity
+        elif isinstance(content, list):
+            blocks = [_block_from_part(b) for b in content]
+        else:
+            raise ValueError(f"unsupported Anthropic content: {type(content)!r}")
+        messages.append(Message(role=m.get("role", "user"), content=blocks))
+    tools = body.get("tools") or None
+    return CanonicalRequest(
+        messages=messages,
+        tools=[dict(t) for t in tools] if tools else None,
+        stream=bool(body.get("stream", False)),
+        max_tokens=body.get("max_tokens"),
+        session_id=None,
+        api_format="anthropic",
+        requested_model=body.get("model", "auto"),
+        metadata={
+            "params": {k: v for k, v in body.items() if k not in _ANTHROPIC_CONSUMED},
+            "stream_explicit": "stream" in body,
+        },
+    )
+
+def to_anthropic(req: CanonicalRequest) -> dict[str, Any]:
+    out: dict[str, Any] = dict(req.metadata.get("params", {}))
+    out["model"] = req.requested_model
+    msgs: list[dict[str, Any]] = []
+    system_blocks: list[dict[str, Any]] = []
+    system_strings: list[str] = []
+    for m in req.messages:
+        if m.role == "system":
+            if isinstance(m.content, str):
+                system_strings.append(m.content)
+            else:
+                system_blocks.extend(_anthropic_blocks(m))
+            continue
+        msgs.append({"role": m.role, "content": _anthropic_content(m)})
+    system_value: str | list[dict[str, Any]] = "\n".join(system_strings) if system_strings else system_blocks
+    if system_value:
+        out["system"] = system_value
+    if req.tools:
+        out["tools"] = [_tool_to_anthropic(t) for t in req.tools]
+    if req.stream:
+        out["stream"] = True
+    elif req.metadata.get("stream_explicit"):
+        out["stream"] = False
+    if req.max_tokens is not None:
+        out["max_tokens"] = req.max_tokens
+    out["messages"] = msgs
+    return out
+
+
+def _tool_to_anthropic(tool: dict[str, Any]) -> dict[str, Any]:
+    if "raw" in tool and set(tool) == {"raw"}:
+        return tool["raw"]
+    return {k: v for k, v in tool.items() if k != "raw"}
+
+
+def _anthropic_blocks(m: Message) -> list[dict[str, Any]]:
+    if m.content is None:
+        return []
+    if isinstance(m.content, str):
+        return [{"type": "text", "text": m.content}]
+    return [_block_to_anthropic(b) for b in m.content]
+
+
+def _anthropic_content(m: Message) -> str | list[dict[str, Any]]:
+    """Strings stay strings (they were strings going in); block lists stay lists."""
+    if isinstance(m.content, str):
+        return m.content
+    return _anthropic_blocks(m)
+
+
+def _block_to_anthropic(b: Block) -> dict[str, Any]:
+    if b.type == "raw" and b.raw is not None:
+        return b.raw
+    out: dict[str, Any] = {"type": b.type}
+    if b.type == "text":
+        out["text"] = b.text or ""
+        out.update(b.extra)
+    elif b.type == "tool_use":
+        out["id"], out["name"], out["input"] = b.id, b.name, (b.input if b.input is not None else {})
+        out.update(b.extra)
+    elif b.type == "tool_result":
+        if b.tool_use_id:
+            out["tool_use_id"] = b.tool_use_id
+        out["content"] = b.text or ""
+        out.update(b.extra)
+    return out

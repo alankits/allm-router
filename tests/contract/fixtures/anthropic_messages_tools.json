@@ -1,0 +1,30 @@
+{
+  "model": "auto",
+  "max_tokens": 1024,
+  "system": "You are a coding agent. Use tools.",
+  "messages": [
+    {"role": "user", "content": "Run the tests, then read the failing file."},
+    {
+      "role": "assistant",
+      "content": [
+        {"type": "tool_use", "id": "toolu_01", "name": "run_tests", "input": {"path": "tests/"}}
+      ]
+    },
+    {
+      "role": "user",
+      "content": [
+        {"type": "tool_result", "tool_use_id": "toolu_01", "content": "FAILED tests/unit/test_store.py"}
+      ]
+    },
+    {"role": "user", "content": "Fix what the test failed on."}
+  ],
+  "tools": [
+    {
+      "name": "run_tests",
+      "description": "Run the project test suite",
+      "input_schema": {"type": "object", "properties": {"path": {"type": "string"}}, "required": ["path"]}
+    }
+  ],
+  "temperature": 0.1,
+  "stream": true
+}

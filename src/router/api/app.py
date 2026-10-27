@@ -7,7 +7,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from router.api import openai_routes
+from router.api import anthropic_routes, openai_routes
 from router.pipeline import Runtime
 from router.store.sqlite import DecisionStore
 
@@ -41,4 +41,5 @@ def create_app(config_path: str = "config.yaml", runtime: Runtime | None = None)
     app = FastAPI(title="allm-router", version="0.1.0", lifespan=lifespan)
     app.state.runtime = runtime
     app.include_router(openai_routes.router)
+    app.include_router(anthropic_routes.router)
     return app
