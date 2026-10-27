@@ -1,0 +1,45 @@
+[build-system]
+requires = ["hatchling>=1.32.4"]
+build-backend = "hatchling.build"
+
+[project]
+name = "allm-router"
+version = "0.1.0.dev0"
+description = "Step-aware LLM router proxy for coding agents (OpenAI- and Anthropic-compatible)"
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.162.0",
+    "uvicorn>=0.54.0",
+    "pydantic>=2.14.1",
+    "typer>=0.12",
+    "pyyaml>=6.0",
+    "httpx>=0.28.1",
+]
+
+[project.scripts]
+router = "router.cli:app"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.1.1",
+    "ruff>=0.17.2",
+    "anyio>=4.15.1",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/router"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM"]
+ignore = ["E501"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

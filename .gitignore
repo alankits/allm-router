@@ -1,0 +1,58 @@
+# Environment and secrets
+.env
+.env.local
+.env.production
+.env.*.local
+!.env.example
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Python bytecode and caches
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyo
+
+# pytest cache
+.pytest_cache/
+
+# Ruff cache
+.ruff_cache/
+
+# Build and distribution artifacts
+build/
+dist/
+*.egg-info/
+*.egg
+
+# Databases
+*.db
+*.sqlite
+*.sqlite3
+
+# IDE files
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Downloaded datasets and model artifacts
+data/
+models/
+*.gguf
+*.bin
+*.safetensors
+
+# Coverage
+htmlcov/
+.coverage
+.coverage.*
+coverage.xml

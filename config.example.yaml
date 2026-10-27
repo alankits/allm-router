@@ -1,0 +1,46 @@
+# llm-router example configuration.
+# Copy to `config.yaml` and adjust. Real API keys go only in `.env`, never here.
+
+server:
+  host: "127.0.0.1"      # safe default: localhost only
+  port: 8000
+
+log:
+  db_path: "router.db"   # every decision is a row here; `router log` prints it
+  log_content: false     # true only for your own debugging; never in public
+
+tiers:
+  local-small:
+    provider: ollama
+    model: qwen2.5-coder:3b
+    base_url: "http://127.0.0.1:11434/v1"
+    api_key_env: null           # local Ollama needs no key
+    input_price_per_mtok: 0.0
+    output_price_per_mtok: 0.0
+
+  local-large:
+    provider: ollama
+    model: qwen3:8b
+    base_url: "http://127.0.0.1:11434/v1"
+    api_key_env: null
+    input_price_per_mtok: 0.0
+    output_price_per_mtok: 0.0
+
+  # Hosted tier example (arrives in Phase 2, after the privacy floor):
+  # hosted-cheap:
+  #   provider: openai-compatible
+  #   model: some-model-on-a-free-tier
+  #   base_url: "https://example-provider.com/v1"
+  #   api_key_env: HOSTED_API_KEY     # resolved from .env at runtime
+  #   input_price_per_mtok: 0.05
+  #   output_price_per_mtok: 0.10
+
+routing:
+  default_tier: local-small
+  # Rule thresholds (Phase 0 policy: cheapest tier that apparently fits the step)
+  long_context_tokens: 6000     # above this, route to the bigger tier
+  escalation_tokens: 20000      # sticky sessions escalate above this context size
+
+# Mutation of what the agent asked for:
+aliases:
+  auto: null   # `null` = resolve to default_tier at request time
