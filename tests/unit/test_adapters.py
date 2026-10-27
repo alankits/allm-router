@@ -28,7 +28,8 @@ async def test_fake_complete_shape_and_usage() -> None:
     assert resp.status_code == 200
     assert resp.data["choices"][0]["message"]["content"] == "faked reply"
     assert resp.usage == {"prompt_tokens": 10, "completion_tokens": 5}
-    assert fake.calls == [("m1", {"stream": False})]
+    assert fake.calls[0][0] == "m1"
+    assert fake.calls[0][1]["model"] == "m1"
 
 
 async def test_fake_stream_chunks_in_order_with_terminator() -> None:

@@ -1,0 +1,36 @@
+{
+  "model": "auto",
+  "messages": [
+    {"role": "system", "content": "You are a coding agent. Use tools."},
+    {"role": "user", "content": "Show me the failing test, then fix it."},
+    {
+      "role": "assistant",
+      "content": null,
+      "tool_calls": [
+        {
+          "id": "call_a17",
+          "type": "function",
+          "function": {"name": "run_tests", "arguments": "{\"path\": \"tests/\"}"}
+        }
+      ]
+    },
+    {"role": "tool", "tool_call_id": "call_a17", "content": "FAILED tests/unit/test_store.py::test_x"},
+    {"role": "user", "content": "The test writes to a fixed path; make it use tmp_path."}
+  ],
+  "tools": [
+    {
+      "type": "function",
+      "function": {
+        "name": "run_tests",
+        "description": "Run the project test suite",
+        "parameters": {"type": "object", "properties": {"path": {"type": "string"}}, "required": ["path"]}
+      }
+    }
+  ],
+  "tool_choice": "auto",
+  "parallel_tool_calls": false,
+  "response_format": {"type": "text"},
+  "stream_options": {"include_usage": true},
+  "stream": true,
+  "max_tokens": 1024
+}

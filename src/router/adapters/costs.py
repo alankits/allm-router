@@ -10,12 +10,17 @@ from __future__ import annotations
 from typing import Any
 
 
-def token_prices(tier_cfg: dict[str, Any]) -> tuple[float, float]:
+def token_prices(tier_cfg: Any) -> tuple[float, float]:
     """(input, output) prices per million tokens, in whatever currency the config uses."""
-    return (
-        float(tier_cfg.get("input_price_per_mtok", 0.0) or 0.0),
-        float(tier_cfg.get("output_price_per_mtok", 0.0) or 0.0),
-    )
+
+    def _price(field_name: str) -> float:
+        if isinstance(tier_cfg, dict):
+            value = tier_cfg.get(field_name, 0.0)
+        else:
+            value = getattr(tier_cfg, field_name, 0.0)
+        return float(value or 0.0)
+
+    return (_price("input_price_per_mtok"), _price("output_price_per_mtok"))
 
 
 def estimate_cost(
