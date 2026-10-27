@@ -10,7 +10,8 @@ event grammar (message_start → content blocks → message_delta → message_st
 from __future__ import annotations
 
 import time
-from typing import Any, AsyncIterator
+from collections.abc import AsyncIterator
+from typing import Any
 
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse, StreamingResponse
@@ -19,7 +20,11 @@ from router.adapters.base import Adapter, AdapterError
 from router.adapters.costs import estimate_cost, token_prices
 from router.core.normalize import from_anthropic
 from router.core.session import resolve_session_id
-from router.core.translate import AnthropicStreamBuilder, anthropic_error, openai_to_anthropic_response
+from router.core.translate import (
+    AnthropicStreamBuilder,
+    anthropic_error,
+    openai_to_anthropic_response,
+)
 from router.pipeline import Runtime, decision_card, usage_from_chunk, usage_from_response
 
 router = APIRouter()
@@ -139,9 +144,8 @@ async def count_tokens(request: Request) -> dict[str, int]:
         return {"input_tokens": 0}
     chars = 0
     for m in req.messages:
-        content = m.content
-        if isinstance(content, str):
-            chars += len(content)
-        elif isinstance(content, list):
-            chars += sum(len(b.text or "") for b in content)
+        if isinstance(m.content, str):
+            chars += len(m.content)
+        elif isinstance(m.content, list):
+            chars += sum(len(b.text or "") for b in m.content)
     return {"input_tokens": chars // 4}

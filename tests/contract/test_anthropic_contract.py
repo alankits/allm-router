@@ -13,7 +13,7 @@ from fastapi.testclient import TestClient
 
 from router.adapters.fake import FakeAdapter
 from router.api.app import create_app
-from router.config import LogConfig, RoutingConfig, RouterConfig, ServerConfig, TierConfig
+from router.config import LogConfig, RouterConfig, RoutingConfig, ServerConfig, TierConfig
 from router.pipeline import Runtime
 from router.policy.fallback import FallbackPolicy
 from router.policy.rules import RulesPolicy

@@ -2,9 +2,8 @@
 
 import pytest
 
-from router.config import LogConfig, RoutingConfig, RouterConfig, ServerConfig, TierConfig
+from router.config import LogConfig, RouterConfig, RoutingConfig, ServerConfig, TierConfig
 from router.core.normalize import from_openai
-from router.core.session import SessionStore
 from router.core.types import Context
 from router.features.text import text_features
 from router.pipeline import Runtime
@@ -71,7 +70,7 @@ def test_escalation_switches_exactly_once(config: RouterConfig) -> None:
     assert {d.model for d in more} == {"qwen3:8b"}
     assert {d.source for d in more} == {"sticky"}
     switched = sum(
-        1 for a, b in zip(decisions, decisions[1:] + more[:1]) if a.model != b.model
+        1 for a, b in zip(decisions, decisions[1:] + more[:1], strict=False) if a.model != b.model
     )
     assert switched == 1
 
@@ -84,7 +83,6 @@ def test_sticky_is_ignorant_of_strangers(config: RouterConfig) -> None:
 
 
 def test_long_context_still_escalates_without_session(config: RouterConfig) -> None:
-    store = DecisionStore(":memory:")
     chain = [StickyPolicy(config), RulesPolicy(config), FallbackPolicy(config)]
     req = from_openai({"model": "auto", "messages": [{"role": "user", "content": "word " * 9000}]})
     feats = text_features(req)
