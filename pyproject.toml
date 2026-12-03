@@ -16,6 +16,7 @@ dependencies = [
     "typer>=0.12",
     "pyyaml>=6.0",
     "httpx>=0.28.1",
+    "numpy>=1.26.0",
 ]
 
 [project.scripts]
@@ -26,6 +27,13 @@ dev = [
     "pytest>=9.1.1",
     "ruff>=0.17.2",
     "anyio>=4.15.1",
+]
+# Phase 3 offline evaluation (kept out of the runtime dependencies; the serving
+# path needs none of these — see src/router/policy/ranker.py).
+eval = [
+    "lightgbm>=4.5",
+    "pandas>=2.2",
+    "pyarrow>=14.0",
 ]
 
 [tool.hatch.build.targets.wheel]
@@ -42,4 +50,5 @@ ignore = ["E501"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["src", "."]
 addopts = "-q"

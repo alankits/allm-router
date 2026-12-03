@@ -2,8 +2,9 @@
 # Copy to `config.yaml` and adjust. Real API keys go only in `.env`, never here.
 
 server:
-  host: "127.0.0.1"      # safe default: localhost only
+  host: "127.0.0.1"      # safe default: localhost only; Docker uses ROUTER_HOST
   port: 8000
+  api_key_env: null      # optional: e.g. ROUTER_API_KEY to require Bearer auth
 
 log:
   db_path: "router.db"   # every decision is a row here; `router log` prints it
@@ -40,6 +41,41 @@ routing:
   # Rule thresholds (Phase 0 policy: cheapest tier that apparently fits the step)
   long_context_tokens: 6000     # above this, route to the bigger tier
   escalation_tokens: 20000      # sticky sessions escalate above this context size
+
+# Privacy floor configuration (Phase 2):
+privacy:
+  enabled: true
+  local_tier: local-small  # target tier when sensitive content is detected
+  blocked_paths:
+    - "secrets/**"
+    - "*.pem"
+    - "*.key"
+    - ".env*"
+
+# Learned ranker (Phase 3): the default brain, trained by `python -m eval.offline_eval`.
+# Chain: privacy -> sticky -> bandit(shadow) -> ranker -> complexity -> rules -> fallback.
+# Ranker predicts sufficiency per benchmark tier 0-3 and picks cheapest tier clearing τ.
+ranker:
+  enabled: false            # flip to true once a model artifact exists
+  model_path: "eval/reports/ranker.pkl"
+  threshold: 0.7            # τ: cheapest tier with P(sufficient) >= τ
+  tier_map:                 # benchmark tier index -> configured tier above
+    0: local-small
+    1: local-large
+    # 2: hosted-cheap        # enable when a hosted tier is configured
+    # 3: hosted-frontier
+
+# Outcome-based learning bandit (Phase 4):
+# Learns online from agent signals (errors, stalls, test passing, corrections).
+# Release default is shadow mode: records bandit recommendations alongside the
+# ranker without changing served models until proven.
+bandit:
+  enabled: false            # flip to true to enable bandit inference & learning
+  shadow: true              # shadow mode: records choice, ranker serves
+  algorithm: "linucb"       # "linucb" or "thompson"
+  alpha: 0.5                # exploration parameter (UCB width / variance)
+  exploration_rate: 0.05    # safety cap: max 5% downward exploration
+  lambda_cost: 0.15         # cost trade-off weight in reward
 
 # Mutation of what the agent asked for:
 aliases:

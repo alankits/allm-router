@@ -40,25 +40,29 @@ class DecisionStore:
 
     # -- writing ------------------------------------------------------------
     def start_decision(self, decision: Any, session_id: str | None, api_format: str) -> int:
+        features = getattr(decision, "features", {}) or {}
+        step_index = features.get("step_index")
+        privacy_hit = 1 if features.get("privacy_hit") or decision.source == "privacy" else 0
         with self.lock:
             cursor = self.conn.execute(
                 """
                 INSERT INTO decisions
                     (timestamp, session_id, step_index, api_format, chosen_model, tier,
-                     source, reason, confidence, features_json)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                     source, reason, confidence, features_json, privacy_hit)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     _now_iso(),
                     session_id,
-                    None,  # step_index arrives with Phase 2 features
+                    step_index,
                     api_format,
                     decision.model,
                     decision.tier,
                     decision.source,
                     decision.reason,
                     decision.confidence,
-                    json.dumps(decision.features or {}),
+                    json.dumps(features),
+                    privacy_hit,
                 ),
             )
             self.conn.commit()
@@ -87,6 +91,49 @@ class DecisionStore:
 
     def count(self) -> int:
         return int(self.conn.execute("SELECT COUNT(*) FROM decisions").fetchone()[0])
+
+    def record_outcome(self, decision_id: int, signal: str, value: float | None = None) -> int:
+        """Record an outcome signal (Phase 4, PLAN section 11) for a past decision."""
+        with self.lock:
+            cursor = self.conn.execute(
+                """
+                INSERT INTO outcomes (decision_id, signal, value, timestamp)
+                VALUES (?, ?, ?, ?)
+                """,
+                (decision_id, signal, value, _now_iso()),
+            )
+            self.conn.commit()
+            return int(cursor.lastrowid)
+
+    def record_feedback(self, session_id: str, is_good: bool) -> int | None:
+        """Explicit router feedback good|bad (strong signal) applied to the latest decision of a session."""
+        row = self.last_decision_for_session(session_id)
+        if not row:
+            return None
+        val = 1.0 if is_good else -1.0
+        return self.record_outcome(row["id"], "explicit_feedback", val)
+
+    def get_outcomes(self, decision_id: int) -> list[sqlite3.Row]:
+        return list(
+            self.conn.execute(
+                "SELECT * FROM outcomes WHERE decision_id = ? ORDER BY id ASC",
+                (decision_id,),
+            )
+        )
+
+    def last_decision_for_session(self, session_id: str) -> sqlite3.Row | None:
+        return self.conn.execute(
+            "SELECT * FROM decisions WHERE session_id = ? ORDER BY id DESC LIMIT 1",
+            (session_id,),
+        ).fetchone()
+
+    def session_decisions(self, session_id: str) -> list[sqlite3.Row]:
+        return list(
+            self.conn.execute(
+                "SELECT * FROM decisions WHERE session_id = ? ORDER BY id ASC",
+                (session_id,),
+            )
+        )
 
     # -- reading ------------------------------------------------------------
     def last(self, n: int = 20, session_id: str | None = None) -> Iterator[sqlite3.Row]:

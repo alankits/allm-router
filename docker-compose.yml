@@ -1,0 +1,38 @@
+services:
+  router:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      ROUTER_HOST: "0.0.0.0"
+      ROUTER_PORT: "8000"
+      ROUTER_DB_PATH: "/data/router.db"
+      # Optional: enforce Bearer / x-api-key auth
+      # ROUTER_API_KEY: "${ROUTER_API_KEY:-}"
+    volumes:
+      - router_data:/data
+      # Mount your custom config.yaml to override config.example.yaml:
+      # - ./config.yaml:/app/config.yaml:ro
+    extra_hosts:
+      # Allows reaching Ollama running on the host machine
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  # Optional local Ollama service (`docker compose --profile ollama up`)
+  ollama:
+    image: ollama/ollama:latest
+    profiles: ["ollama"]
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    restart: unless-stopped
+
+volumes:
+  router_data:
+  ollama_data:

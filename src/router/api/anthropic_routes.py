@@ -52,8 +52,12 @@ async def messages(request: Request):
     if not req.messages:
         return JSONResponse(anthropic_error("messages must not be empty", "invalid_request_error"), status_code=400)
 
-    session_id = resolve_session_id(dict(request.headers), req)
-    decision, _feats = rt.decide(req, session_id)
+    raw_headers = dict(request.headers)
+    session_id = resolve_session_id(raw_headers, req)
+    try:
+        decision, _feats = rt.decide(req, session_id, headers=raw_headers)
+    except ValueError as exc:
+        return JSONResponse({"type": "error", "error": {"type": "overloaded_error", "message": str(exc)}}, status_code=503)
     decision_id = rt.store.start_decision(decision, session_id, "anthropic")
     adapter = rt.adapter_for(decision)
 

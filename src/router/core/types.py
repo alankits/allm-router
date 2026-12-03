@@ -89,6 +89,10 @@ class Context:
 
     current_sticky_model: str | None = None
     config: Any = None  # RouterConfig; typed lazily to avoid an import cycle
+    session_id: str | None = None
+    is_private_session: bool = False
+    step_index: int = 0
+    requests_since_switch: int = 0
 
 
 class Policy(Protocol):

@@ -17,7 +17,7 @@ from router.adapters.base import AdapterError
 from router.core import normalize
 from router.core.types import AdapterResponse, CanonicalRequest, Chunk
 
-DEFAULT_TIMEOUT = 120.0
+DEFAULT_TIMEOUT = 300.0
 DONE = "[DONE]"
 
 
@@ -61,6 +61,10 @@ class OpenAICompatAdapter:
                 data=_safe_json(resp),
             )
         data: dict[str, Any] = _safe_json(resp)
+        for choice in data.get("choices", []):
+            msg = choice.get("message", {})
+            if not msg.get("content") and (msg.get("reasoning") or msg.get("thinking")):
+                msg["content"] = msg.get("reasoning") or msg.get("thinking")
         return AdapterResponse(status_code=resp.status_code, data=data, usage=data.get("usage"))
 
     async def stream(self, model: str, req: CanonicalRequest) -> AsyncIterator[Chunk]:
@@ -81,7 +85,12 @@ class OpenAICompatAdapter:
                     if payload_text == DONE:
                         yield Chunk(data=None, line=line)
                         return
-                    yield Chunk(data=_loads(payload_text), line=line)
+                    chunk_data = _loads(payload_text)
+                    for choice in chunk_data.get("choices", []):
+                        delta = choice.get("delta", {})
+                        if not delta.get("content") and (delta.get("reasoning") or delta.get("thinking")):
+                            delta["content"] = delta.get("reasoning") or delta.get("thinking")
+                    yield Chunk(data=chunk_data, line=line)
         except httpx.HTTPError as exc:
             raise AdapterError(f"upstream stream failed: {exc}") from exc
 

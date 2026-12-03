@@ -65,8 +65,12 @@ async def chat_completions(request: Request):
             status_code=400,
         )
 
-    session_id = resolve_session_id(dict(request.headers), req)
-    decision, _feats = rt.decide(req, session_id)
+    raw_headers = dict(request.headers)
+    session_id = resolve_session_id(raw_headers, req)
+    try:
+        decision, _feats = rt.decide(req, session_id, headers=raw_headers)
+    except ValueError as exc:
+        return JSONResponse(openai_error_body(str(exc), err_type="service_unavailable"), status_code=503)
     decision_id = rt.store.start_decision(decision, session_id, "openai")
     adapter = rt.adapter_for(decision)
 

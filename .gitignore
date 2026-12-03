@@ -1,8 +1,5 @@
 # Environment and secrets
-.env
-.env.local
-.env.production
-.env.*.local
+.env*
 !.env.example
 
 # Virtual environments
@@ -22,6 +19,13 @@ __pycache__/
 # Ruff cache
 .ruff_cache/
 
+# Type checker, test runner, and notebook caches
+.mypy_cache/
+.tox/
+.nox/
+.ipynb_checkpoints/
+.cache/
+
 # Build and distribution artifacts
 build/
 dist/
@@ -30,8 +34,19 @@ dist/
 
 # Databases
 *.db
+*.db-wal
+*.db-shm
+*.db-journal
 *.sqlite
 *.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite3-wal
+*.sqlite3-shm
+
+# Local runtime config (keep config.example.yaml tracked)
+config.yaml
+!config.example.yaml
 
 # IDE files
 .idea/
@@ -39,6 +54,9 @@ dist/
 *.swp
 *.swo
 *~
+
+# Logs
+*.log
 
 # OS files
 .DS_Store
@@ -50,6 +68,11 @@ models/
 *.gguf
 *.bin
 *.safetensors
+
+# Generated eval reports (keep the README only; PLAN section 4 rules:
+# never commit downloaded datasets or artifacts)
+eval/reports/*
+!eval/reports/README.md
 
 # Coverage
 htmlcov/

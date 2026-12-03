@@ -4,10 +4,6 @@ Oct 22, 2026 · @Alan
 
 ## 1. How to use this plan
 
-**Build in eight phases over about 18 weeks at 15–20 hours a week, with a working tool by week 2 and a public release around week 18. Every phase ends with acceptance tests and a gate; don't start the next phase until the gate passes.**
-
-This is longer than the 14 weeks in the earlier roadmap because it now includes agent compatibility, a security review and a release phase, which are where student projects usually slip.
-
 ### Working rules
 
 - **Always have something that runs.** Each phase adds to a working proxy; nothing is a big-bang rewrite.
@@ -256,7 +252,7 @@ The week-10 go/no-go decides how much of Phases 4 and 5 you build: if the step-a
 
 **Flags:** none. **Claims allowed:** none yet — this phase proves plumbing only.
 
-## 8. Phase 1 — Agent compatibility (weeks 3–5, v0.2)
+## 8. Phase 1 — Agent compatibility ( v0.2)
 
 **Goal: real coding agents run whole tasks through the router, in both API formats, with tool calls and streaming, and stay on one model per session unless there's a reason to switch.** This is the least glamorous phase and the one most likely to slip.
 
@@ -288,7 +284,7 @@ The week-10 go/no-go decides how much of Phases 4 and 5 you build: if the step-a
 
 **Flags:** \[PAID\] only if you test with Claude models. **Claims allowed:** "works with Aider / Claude Code / OpenCode" for the versions you tested.
 
-## 9. Phase 2 — Step features, privacy floor, decision cards (weeks 6–7, v0.3)
+## 9. Phase 2 — Step features, privacy floor, decision cards  (v0.3)
 
 **Goal: every request carries a feature snapshot of where the agent is in its task, sensitive content can never leave your machine, and every decision is visible to the user.**
 
@@ -329,7 +325,7 @@ The week-10 go/no-go decides how much of Phases 4 and 5 you build: if the step-a
 
 **Flags:** the privacy floor needs a **\[SECURITY\]** review before you advertise it (Phase 6). **Claims allowed:** "privacy rules with fail-closed behaviour, tested on N labelled cases" — not "guaranteed private".
 
-## 10. Phase 3 — Offline evaluation and cold-start ranker (weeks 8–10, v0.4)
+## 10. Phase 3 — Offline evaluation and cold-start ranker (v0.4)
 
 **Goal: prove on public step-level data that step-aware routing beats simple baselines, then use that ranker as the router's default brain. This phase ends with the go/no-go decision.**
 
@@ -366,14 +362,14 @@ The week-10 go/no-go decides how much of Phases 4 and 5 you build: if the step-a
 - **Under-routing hides in averages:** a router can look cheap by quietly picking weak models. Always report under-routing alongside savings.
 - **Benchmark mismatch:** public tasks differ from your own agent traffic; compare against your 200+ logged steps from Phase 2 qualitatively.
 
-### Go/no-go gate (end of week 10)
+### Go/no-go gate
 
 - **Go:** the step-aware ranker beats both the rules and the prompt-only ranker on savings **at equal or lower under-routing**. Make it the default policy and continue to Phase 4.
 - **No-go:** ship v0.4 as a rules + features + privacy router (still useful), publish the negative result honestly, and treat learning as a research add-on rather than the headline.
 
 **Flags:** none. **Claims allowed:** **\[OFFLINE\]** only — for example "on the TwinRouterBench static track, X% estimated savings at Y% under-routing".
 
-## 11. Phase 4 — Outcome-based learning, in simulation (weeks 11–13)
+## 11. Phase 4 — Outcome-based learning, in simulation
 
 **Goal: build the learning loop and prove it works in simulation, while shipping it in "shadow" mode so it never changes a real user's routing until real-user evidence exists.**
 
@@ -416,7 +412,7 @@ The week-10 go/no-go decides how much of Phases 4 and 5 you build: if the step-a
 
 **Flags:** none for building; real validation needs \[TESTERS\] (Phase 7). **Claims allowed:** **\[SIM\]** only — "in simulation on replayed trajectories". Do **not** claim "learns from your usage" yet.
 
-## 12. Phase 5 — New-model onboarding (weeks 14–15)
+## 12. Phase 5 — New-model onboarding 
 
 **Goal: `router profile add <model>` runs a new model on a fixed anchor set, fits its ability score, and makes it routable immediately — no ranker retraining.**
 
@@ -449,7 +445,7 @@ The week-10 go/no-go decides how much of Phases 4 and 5 you build: if the step-a
 
 **Flags:** **\[PAID\]** only to profile frontier models — roughly 200 anchors × 1–2K tokens each, a few dollars per model (estimate). The one-time $10 OpenRouter top-up is worth it here. **Claims allowed:** **\[OFFLINE\]** — "new models routable from a 200-prompt profile, validated by leave-one-model-out".
 
-## 13. Phase 6 — Hardening, security review, first public release (weeks 16–18, v0.5)
+## 13. Phase 6 — Hardening, security review, first public release (v0.5)
 
 **Goal: a stranger can install it in ten minutes, it is safe by default, and every public claim matches its evidence label.**
 
